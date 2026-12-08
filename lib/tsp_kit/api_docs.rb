@@ -37,6 +37,7 @@ module TspKit
   #   class Nodes
   #     # Nodes represented by Euclidean coordinates. Imports own packed copies;
   #     # locations remains mutable. Shape/layout changes are rejected at consumption.
+  #     # Coordinates must be finite and real. Distance overflow raises RangeError.
   #     class Euclidean
   #       # @!method initialize(num_nodes, num_dims)
   #       #   Creates an empty Euclidean node collection.
@@ -63,6 +64,7 @@ module TspKit
   #
   #     # Nodes represented by a complete symmetric cost matrix. Imports own packed
   #     # copies; weights remains mutable. Clone/dup and Marshal use independent arrays.
+  #     # Every diagonal is zero; weights are finite, symmetric and nonnegative.
   #     class CostMatrix
   #       # @!method initialize(num_nodes)
   #       #   Creates an empty square cost matrix.
@@ -102,6 +104,8 @@ module TspKit
   #     # @!method resize(max_rank)
   #     #   @return [DistanceRank] self
   #     # @!method bidirectional(nodes, max_rank)
+  #     #   Validates node counts, costs and distinct non-self IDs before mutation.
+  #     #   Completes the original prefixes transactionally; hub storage can be O(n²).
   #     #   @return [DistanceRank] self
   #   end
   #

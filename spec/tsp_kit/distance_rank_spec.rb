@@ -126,7 +126,6 @@ describe TspKit::DistanceRank do
       end
     end
 
-    # TODO: Test that we have correct support for CostMatrix with "missing links"
     context 'with CostMatrix nodes' do
       let(:nodes) do
         Numo::NArray.srand(12_324_124)

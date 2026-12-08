@@ -4,6 +4,7 @@
 #include <ruby.h>
 #include <stdint.h>
 #include <limits.h>
+#include <math.h>
 #include <numo/narray.h>
 #include <numo/intern.h>
 
@@ -66,6 +67,25 @@ static inline void *
 tsp_numo_read_write_pointer(VALUE object)
 {
   return na_get_pointer_for_read_write(object);
+}
+
+/* Reject non-real Ruby values before Numo can silently discard imaginary parts. */
+static inline VALUE tsp_numo_real_cast(VALUE input) {
+  if (RB_TYPE_P(input, T_ARRAY)) {
+    for (long i = 0; i < RARRAY_LEN(input); i++) {
+      VALUE row = rb_ary_entry(input, i);
+      if (!RB_TYPE_P(row, T_ARRAY)) rb_raise(rb_eArgError, "Expected rows of finite real numbers");
+      for (long j = 0; j < RARRAY_LEN(row); j++) {
+        VALUE value = rb_ary_entry(row, j);
+        if (!rb_obj_is_kind_of(value, rb_cNumeric) || rb_obj_is_kind_of(value, rb_cComplex) || !isfinite(NUM2DBL(value)))
+          rb_raise(rb_eArgError, "Expected finite real numbers");
+      }
+    }
+  } else if (!rb_obj_is_kind_of(input, numo_cNArray) || rb_obj_is_kind_of(input, numo_cDComplex) ||
+             rb_obj_is_kind_of(input, numo_cSComplex) || rb_obj_is_kind_of(input, numo_cRObject)) {
+    rb_raise(rb_eArgError, "Expected real numeric Numo storage or an array of rows");
+  }
+  return tsp_numo_cast(numo_cDFloat, input);
 }
 
 /* Fresh row-major, native-endian storage, including for frozen/view inputs. */

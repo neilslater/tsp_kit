@@ -31,6 +31,7 @@ void euclidean_nodes__gc_compact( EuclideanNodes *nodes );
 
 void euclidean_nodes__deep_copy( EuclideanNodes *nodes_copy, EuclideanNodes *nodes_orig );
 
+void euclidean_nodes__validate(EuclideanNodes *nodes);
 void euclidean_nodes__refresh(EuclideanNodes *value);
 size_t euclidean_nodes__memsize(const void *address);
 

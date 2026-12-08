@@ -82,3 +82,35 @@ restored. Clone, dup and Marshal reconstruction have independent arrays.
 Repeated initialization or direct replacement through initialize_copy is rejected.
 Wrapper freezing prevents randomization and rank resizing/completion; it is
 shallow, so freeze the exposed array too if element mutation must be prevented.
+
+## Numeric contracts
+
+Coordinates must be finite real values; explicit cost matrices must be finite,
+symmetric, nonnegative and zero on every diagonal entry. `CostMatrix#validate`
+is a non-mutating Boolean numeric check. Imports reject invalid numeric data
+with `ArgumentError`. Scalar queries check the entries they consume; ranking
+and matrix conversion validate the whole input once at entry. Mutable array
+edits are checked again at consumption. Non-real values are rejected before
+Numo can discard imaginary components.
+
+Euclidean kernels use a scaled norm, preserving tiny and large representable
+distances. Finite coordinates whose computed distance exceeds the double range
+raise `RangeError`; they never return Infinity to sorting/search code. No
+all-pairs prevalidation or persistent dense matrix is added to coordinate nodes.
+Finite costs above 1e300 remain ordinary edges, and rankings exclude the source
+ID even with zero-cost ties. Reciprocal completion validates rows and matching
+node counts, constructs the union of the original prefixes, and changes the
+receiver only on success. Its existing rectangular representation can still
+require O(n²) storage for a high-degree hub; bounded candidate layouts remain
+future work.
+
+Randomizers reject negative matrix maxima, non-real/non-finite bounds, malformed
+ranges and descending or overflowing spans before consuming RNG values or
+changing arrays. Zero maxima and equal endpoints are supported. Ordinary seeded
+Float sequences are preserved; Integer maxima now use Float arithmetic (so
+`random!(1)` no longer produces all zeros). Results are clamped to their finite
+endpoints to account for rounding, including exclusive ranges.
+
+Run `bundle exec ruby -Ilib scripts/benchmark_nodes.rb` after a release build to
+measure scalar, bulk and ranking paths in 2–10 dimensions. The output labels the
+unrounded metric and reports medians of five runs.

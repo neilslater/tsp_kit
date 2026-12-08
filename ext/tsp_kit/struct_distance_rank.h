@@ -41,6 +41,7 @@ void distance_rank__fill(DistanceRank *rank, void *nodes, int n, int max_rank, D
 
 void distance_rank__resize( DistanceRank *distance_rank, int new_max_rank );
 
-void distance_rank__bidirectional( DistanceRank *distance_rank, void * nodes, DISTANCEFN dfunc, int rank_cutoff );
+void distance_rank__complete(DistanceRank *destination, DistanceRank *source, void *nodes,
+                             DISTANCEFN distance, int cutoff);
 
 #endif

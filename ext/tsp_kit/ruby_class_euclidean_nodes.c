@@ -137,7 +137,7 @@ VALUE euclidean_nodes_rbclass__from_data( VALUE self, VALUE rv_locations) {
   VALUE rv_nodes;
   EuclideanNodes *nodes;
 
-  rv_locations = tsp_numo_cast(numo_cDFloat, rv_locations);
+  rv_locations = tsp_numo_real_cast(rv_locations);
   narr = tsp_numo_metadata(rv_locations);
   if (narr->ndim != 2) {
     rb_raise(rb_eArgError, "locations array should have rank 2, but is rank %d", narr->ndim);
@@ -168,6 +168,7 @@ VALUE euclidean_nodes_rbclass__from_data( VALUE self, VALUE rv_locations) {
   nodes->locations_shape = ALLOC_N( int, 2 );
   nodes->locations_shape[0] = num_nodes;
   nodes->locations_shape[1] = num_dims;
+  euclidean_nodes__validate(nodes);
   RB_GC_GUARD(rv_locations);
   return rv_nodes;
 }
@@ -207,6 +208,7 @@ VALUE euclidean_nodes_rbobject__all_distances_from( VALUE self, VALUE rv_node_id
   int shape[1] = { 0 };
   EuclideanNodes *euclidean_nodes = get_euclidean_nodes_struct( self );
   euclidean_nodes__refresh(euclidean_nodes);
+  euclidean_nodes__validate(euclidean_nodes);
 
   node_id = NUM2INT( rv_node_id );
   if (node_id < 0 || node_id >= euclidean_nodes->num_nodes) {
@@ -230,6 +232,7 @@ VALUE euclidean_nodes_rbobject__to_cost_matrix( VALUE self ) {
   CostMatrix *cm;
   EuclideanNodes *euclidean_nodes = get_euclidean_nodes_struct( self );
   euclidean_nodes__refresh(euclidean_nodes);
+  euclidean_nodes__validate(euclidean_nodes);
 
   if ( euclidean_nodes->num_nodes > 50000 ) {
     rb_raise(rb_eRuntimeError, "number of nodes %d is too large for conversion", euclidean_nodes->num_nodes);
@@ -254,6 +257,7 @@ VALUE euclidean_nodes_rbobject__to_distance_rank( VALUE self, VALUE rv_max_rank 
   DistanceRank *dr;
   EuclideanNodes *euclidean_nodes = get_euclidean_nodes_struct( self );
   euclidean_nodes__refresh(euclidean_nodes);
+  euclidean_nodes__validate(euclidean_nodes);
 
   max_rank = NUM2INT(rv_max_rank);
   if ( max_rank < 2 || max_rank > (euclidean_nodes->num_nodes - 1) ) {

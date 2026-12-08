@@ -72,43 +72,34 @@ void cost_matrix__deep_copy(CostMatrix *copy, CostMatrix *original) {
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 
-bool cost_matrix__validate( CostMatrix *cost_matrix ) {
-  bool ok = true;
-  int n = cost_matrix->num_nodes;
-  double *w = cost_matrix->weights;
-
-  for( int i = 0; i < (n - 1); i++ ) {
-    if ( w[(size_t)i * n + i] != 0.0 ) {
-      ok = false;
-      break;
+bool cost_matrix__validate(CostMatrix *matrix) {
+  int n = matrix->num_nodes;
+  double *weights = matrix->weights;
+  for (int i = 0; i < n; i++) {
+    if (weights[(size_t)i * n + i] != 0.0) return false;
+    for (int j = i + 1; j < n; j++) {
+      double value = weights[(size_t)i * n + j];
+      if (!isfinite(value) || value < 0.0 || value != weights[(size_t)j * n + i]) return false;
     }
-
-    for( int j = i + 1; j < cost_matrix->num_nodes; j++ ) {
-      if ( w[(size_t)i * n + j] != w[(size_t)j * n + i] || w[(size_t)i * n + j] < 0.0 ) {
-        ok = false;
-        break;
-      }
-    }
-
-    if (! ok) break;
   }
-
-  return ok;
+  return true;
 }
 
-double cost_matrix__distance_between( void *nodes_addr, int node_a_id, int node_b_id ) {
-  CostMatrix *nodes = (CostMatrix *) nodes_addr;
-  return nodes->weights[ (size_t)node_a_id * nodes->num_nodes + node_b_id ];
+void cost_matrix__assert_valid(CostMatrix *matrix) {
+  if (!cost_matrix__validate(matrix)) rb_raise(rb_eArgError, "Weights must be finite, nonnegative, symmetric with zero diagonal");
 }
 
-void cost_matrix__all_distances_from( void *nodes_addr, int node_id, double *distances_buffer ) {
-  CostMatrix *nodes = (CostMatrix *) nodes_addr;
-  int numn = nodes->num_nodes;
-  size_t offset = (size_t)numn * node_id;
+double cost_matrix__distance_between(void *address, int a, int b) {
+  CostMatrix *matrix = address;
+  int n = matrix->num_nodes;
+  double value = matrix->weights[(size_t)a * n + b];
+  if (!isfinite(value) || value < 0.0 || value != matrix->weights[(size_t)b * n + a] ||
+      matrix->weights[(size_t)a * n + a] != 0.0 || matrix->weights[(size_t)b * n + b] != 0.0)
+    rb_raise(rb_eArgError, "Weights must be finite, nonnegative, symmetric with zero diagonal");
+  return value;
+}
 
-  for( int j = 0; j < numn; j++ ) {
-    distances_buffer[j] = nodes->weights[ offset + j ];
-  }
-
-  return;
+void cost_matrix__all_distances_from(void *address, int node_id, double *buffer) {
+  CostMatrix *matrix = address;
+  for (int j = 0; j < matrix->num_nodes; j++) buffer[j] = cost_matrix__distance_between(matrix, node_id, j);
 }

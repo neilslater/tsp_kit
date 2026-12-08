@@ -37,6 +37,7 @@ size_t cost_matrix__memsize(const void *address);
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 
+void cost_matrix__assert_valid(CostMatrix *matrix);
 bool cost_matrix__validate( CostMatrix *cost_matrix );
 
 double cost_matrix__distance_between( void *nodes_addr, int node_a_id, int node_b_id );

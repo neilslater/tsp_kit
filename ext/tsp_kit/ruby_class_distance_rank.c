@@ -202,41 +202,41 @@ VALUE distance_rank_rbobject__resize( VALUE self, VALUE rv_new_max_rank ) {
  *
  * @return [TspKit::DistanceRank] self
  */
-VALUE distance_rank_rbobject__bidirectional( VALUE self, VALUE rv_nodes, VALUE rv_rank_cutoff ) {
+VALUE distance_rank_rbobject__bidirectional(VALUE self, VALUE rv_nodes, VALUE rv_rank_cutoff) {
   rb_check_frozen(self);
-  DistanceRank *distance_rank = get_distance_rank_struct( self );
-  distance_rank__refresh(distance_rank);
-  EuclideanNodes * euc_nodes;
-  CostMatrix * cm_nodes;
-  NodeType nodes_type = get_node_type_from_rv( rv_nodes );
-
-  switch(nodes_type) {
-    case NODE_EUC:
-      euc_nodes = get_euclidean_nodes_struct( rv_nodes );
-      euclidean_nodes__refresh(euc_nodes);
-      break;
-    case NODE_CM:
-      cm_nodes = get_cost_matrix_struct( rv_nodes );
-      cost_matrix__refresh(cm_nodes);
-      break;
+  DistanceRank *rank = get_distance_rank_struct(self);
+  distance_rank__refresh(rank);
+  NodeType type = get_node_type_from_rv(rv_nodes);
+  void *nodes;
+  int n;
+  if (type == NODE_EUC) {
+    EuclideanNodes *value = get_euclidean_nodes_struct(rv_nodes);
+    euclidean_nodes__refresh(value);
+    euclidean_nodes__validate(value);
+    nodes = value;
+    n = value->num_nodes;
+  } else {
+    CostMatrix *value = get_cost_matrix_struct(rv_nodes);
+    cost_matrix__refresh(value);
+    cost_matrix__assert_valid(value);
+    nodes = value;
+    n = value->num_nodes;
   }
-
-  int rank_cutoff = NUM2INT(rv_rank_cutoff);
-  if (rank_cutoff < 2 || rank_cutoff > (distance_rank->num_nodes - 1)) {
-    rb_raise(rb_eArgError, "rank_cutoff %d is outside accepted range 2..%d", rank_cutoff, distance_rank->num_nodes-1);
-  }
-
-  switch(nodes_type) {
-    case NODE_EUC:
-      distance_rank__bidirectional( distance_rank, euc_nodes, euclidean_nodes__distance_between, rank_cutoff );
-      break;
-    case NODE_CM:
-      distance_rank__bidirectional( distance_rank, cm_nodes, cost_matrix__distance_between, rank_cutoff );
-      break;
-  }
-
+  int cutoff = NUM2INT(rv_rank_cutoff);
+  if (n != rank->num_nodes || cutoff < 2 || cutoff >= n)
+    rb_raise(rb_eArgError, "Node counts must match and cutoff must be in 2...num_nodes");
+  VALUE result = distance_rank_alloc(CLASS_OF(self));
+  DistanceRank *destination = get_distance_rank_struct(result);
+  distance_rank__complete(destination, rank, nodes, distance_fn_of(type), cutoff);
+  /* Commit only after all allocation, validation and numeric work succeeds. */
+  DistanceRank old = *rank;
+  *rank = *destination;
+  *destination = old;
+  RB_GC_GUARD(result);
+  RB_GC_GUARD(rv_nodes);
   return self;
 }
+
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 

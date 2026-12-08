@@ -121,7 +121,7 @@ VALUE cost_matrix_rbclass__from_data( VALUE self, VALUE rv_weights) {
   VALUE rv_nodes;
   CostMatrix *nodes;
 
-  rv_weights = tsp_numo_cast(numo_cDFloat, rv_weights);
+  rv_weights = tsp_numo_real_cast(rv_weights);
   narr = tsp_numo_metadata(rv_weights);
   if (narr->ndim != 2) {
     rb_raise(rb_eArgError, "weights array should have rank 2, but is rank %d", narr->ndim);
@@ -234,6 +234,7 @@ VALUE cost_matrix_rbobject__to_distance_rank( VALUE self, VALUE rv_max_rank ) {
   DistanceRank *dr;
   CostMatrix *cost_matrix = get_cost_matrix_struct( self );
   cost_matrix__refresh(cost_matrix);
+  cost_matrix__assert_valid(cost_matrix);
 
   max_rank = NUM2INT(rv_max_rank);
   if ( max_rank < 2 || max_rank > (cost_matrix->num_nodes - 1) ) {

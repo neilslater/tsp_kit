@@ -55,3 +55,17 @@ Legacy top-level `NArray` values and legacy Marshal files are not supported.
 3. Commit your changes (`git commit -am 'Add some feature'`)
 4. Push to the branch (`git push origin my-new-feature`)
 5. Create a new Pull Request
+
+## TSPLIB imports
+
+`TspKit::File::TspLib.read_file(path).nodes` supports TSP/EUC_2D geometry with
+4–1,000,000 nodes. TYPE, DIMENSION, EDGE_WEIGHT_TYPE and NODE_COORD_SECTION are
+required; NAME and COMMENT are optional. Repeated COMMENT lines are joined.
+Other duplicate headers, unsupported fields/sections, invalid numbers, repeated
+IDs, missing IDs, and coordinate rows without exactly two values raise
+`ArgumentError`. IDs may occur out of order but must cover 1..DIMENSION.
+Blank lines and hash comments are ignored; optional EOF terminates input.
+Coordinates use finite decimal values (including scientific notation).
+Parsed coordinates are copied and deeply frozen; each `nodes` call returns
+an independent node collection. Direct hash construction validates the same
+geometry contract and reports field/node context.

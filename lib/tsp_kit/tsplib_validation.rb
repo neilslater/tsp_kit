@@ -34,7 +34,11 @@ module TspKit
         def self.number(value, field)
           lexical = value.is_a?(String) && DECIMAL.match?(value)
           numeric = value.is_a?(Numeric) && value.real?
-          converted = Float(value, exception: false) if lexical || numeric
+          converted = if lexical
+                        Float(value.sub(/\.(?=[eE]|\z)/, '.0'), exception: false)
+                      elsif numeric
+                        Float(value, exception: false)
+                      end
           return converted if converted&.finite?
 
           raise ArgumentError, "#{field}: expected a finite real coordinate"

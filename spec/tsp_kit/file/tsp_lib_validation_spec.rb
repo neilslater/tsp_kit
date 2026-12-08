@@ -112,6 +112,13 @@ describe TspKit::File::TspLib do
     expect(read_source(text)).to have_attributes(name: 'square', comment: "first\nsecond")
   end
 
+  %w[1. 1.e0 +1.E+0 .1e1].each do |coordinate|
+    it "accepts decimal coordinate #{coordinate} consistently across supported Rubies" do
+      text = source.sub('2 1 0', "2 #{coordinate} 0")
+      expect(read_source(text).node_coords[2]).to eq([1.0, 0.0])
+    end
+  end
+
   { 'a280' => [2586.7696475631597, 2579], 'ch130' => [6110.860949680391, 6110] }.each do |name, scores|
     it "rescores the supplied #{name} tour with both explicitly labelled metrics" do
       nodes = described_class.read_file("data/#{name}.tsp").nodes

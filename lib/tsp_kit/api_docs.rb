@@ -21,7 +21,7 @@ module TspKit
   def self.randn; end
 
   # Returns a half-normal distributed integer.
-  # @param maximum [Integer] exclusive upper bound
+  # @param maximum [Integer] scale of the half-normal distribution, not an upper bound
   # @return [Integer]
   def self.halfnorm_int(maximum); end
 
@@ -73,8 +73,8 @@ module TspKit
   #       # @!attribute [r] weights
   #       #   @return [Numo::DFloat]
   #       # @!method validate
-  #       #   @return [true]
-  #       #   @raise [ArgumentError] if weights are invalid
+  #       #   Non-mutating query of the current weights.
+  #       #   @return [Boolean] whether weights are valid
   #       # @!method distance_between(node_a_id, node_b_id)
   #       #   @return [Float]
   #       # @!method all_distances_from(node_id)
@@ -102,29 +102,15 @@ module TspKit
   #     #   @return [DistanceRank] self
   #   end
   #
-  #   # A mutable tour represented by native index arrays.
+  #   # Unfinished solution workspace; its arrays do not yet describe a valid tour.
   #   class Solution
   #     # @!method initialize(num_nodes)
-  #     #   Creates an identity-order tour.
+  #     #   Creates zero-filled index arrays; tour initialization is not implemented.
   #     # @!attribute [r] num_nodes
   #     #   @return [Integer]
   #     # @!attribute [r] ids
   #     #   @return [Numo::Int32]
   #     # @!attribute [r] node_idx
-  #     #   @return [Numo::Int32]
-  #   end
-  #
-  #   # Native one-tree workspace used by solvers.
-  #   class OneTree
-  #     # @!method initialize(num_nodes)
-  #     #   Creates an empty one-tree workspace.
-  #     # @!attribute [r] num_nodes
-  #     #   @return [Integer]
-  #     # @!attribute [r] node_penalties
-  #     #   @return [Numo::DFloat]
-  #     # @!attribute [r] node_ids
-  #     #   @return [Numo::Int32]
-  #     # @!attribute [r] parents
   #     #   @return [Numo::Int32]
   #   end
   #
@@ -139,7 +125,21 @@ module TspKit
   #   end
   #
   #   # Internal utility data structures.
-  #   module Utils
+  #   class Utils
+  #     # Native one-tree workspace used by solvers.
+  #     class OneTree
+  #       # @!method initialize(num_nodes)
+  #       #   Creates an empty one-tree workspace.
+  #       # @!attribute [r] num_nodes
+  #       #   @return [Integer]
+  #       # @!attribute [r] node_penalties
+  #       #   @return [Numo::DFloat]
+  #       # @!attribute [r] node_ids
+  #       #   @return [Numo::Int32]
+  #       # @!attribute [r] parents
+  #       #   @return [Numo::Int32]
+  #     end
+  #
   #     # Fixed-capacity indexed queue for a single Prim pass.
   #     # Smaller priorities come first, with equal priorities ordered by smaller ID.
   #     # Popped IDs remain settled for the lifetime of this queue; create a new

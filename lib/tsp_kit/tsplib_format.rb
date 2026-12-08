@@ -8,9 +8,9 @@ module TspKit
       attr_reader :name, :comment, :type, :dimension, :edge_weight_type, :node_coords
 
       # Supported TSPLIB problem types.
-      VALID_TYPES = Set['TSP']
+      VALID_TYPES = ['TSP'].freeze
       # Supported TSPLIB edge-weight encodings.
-      VALID_EDGE_WEIGHT_TYPES = Set['EUC_2D']
+      VALID_EDGE_WEIGHT_TYPES = ['EUC_2D'].freeze
 
       def initialize(tsplib_hash)
         @name = tsplib_hash['NAME']
@@ -78,9 +78,9 @@ module TspKit
         attr_reader :section
 
         # Header names recognized by the parser.
-        HEADERS = Set['NAME', 'COMMENT', 'TYPE', 'DIMENSION', 'EDGE_WEIGHT_TYPE']
+        HEADERS = %w[NAME COMMENT TYPE DIMENSION EDGE_WEIGHT_TYPE].freeze
         # Section markers recognized by the parser.
-        SECTION_STARTS = Set['NODE_COORD_SECTION']
+        SECTION_STARTS = ['NODE_COORD_SECTION'].freeze
 
         def initialize
           @section = :headers

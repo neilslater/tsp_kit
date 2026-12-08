@@ -23,7 +23,7 @@
  *
 */
 
-void Init_tsp_kit(void) {
+RUBY_FUNC_EXPORTED void Init_tsp_kit(void) {
   init_module_tsp_kit();
   tsp_kit_mt_seed_from_time();
 }

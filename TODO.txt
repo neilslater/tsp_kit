@@ -1,21 +1,12 @@
+Planned solver stages (not yet implemented):
 
- * TspKit::OneTree and generate from any TspKit::Nodes and/or TspKit::DistanceRank
-  * Input TspKit::Nodes, TspKit::SubGraph (optional), output TspKit::OneTree
+1. Verified exact minimum 1-tree, with separate explicit sparse mode.
+2. Ascent and a Held-Karp lower bound verified with the same cost metric.
+3. CandidateGraph retaining separate alpha and cost values.
+4. Valid Tour representation, initial tours and reversible 2-opt.
+5. Lin-Kernighan search and SolveResult diagnostics.
+6. Measured large-instance engineering.
 
- * "ascent" of TspKit::OneTree
-  * Input TspKit::Nodes, TspKit::SubGraph (optional), output TspKit::OneTree
-
- * alpha metric generation from TspKit::OneTree
-  * Input TspKit::Nodes, TspKit::OneTree, output TspKit::DistanceRank
-
- * TspKit::Solution class, and scoring
-
- * TspKit::Solver::Greedy
-  * Input TspKit::Nodes, TspKit::DistanceRank, output TspKit::Solution
-
-Later:
-
-DistanceRank:
-  * Test balancing DRs using bidirectional works correctly with broken links
-  * Validate that all ids are within bounds
-  * Store that the DR is "balanced"
+Current Solution and GreedySolver are unfinished workspaces. DistanceRank
+contains nearest-neighbour IDs, not alpha values. Native storage, rank safety
+and numeric validation are active hardening work.

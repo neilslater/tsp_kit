@@ -1,11 +1,18 @@
 # TspKit
 
-TspKit is a set of utility classes for approximately solving Travelling Salesman Problem data sets, and
-related problems.
+TspKit is an experimental Ruby/C foundation for travelling-salesperson algorithms.
+It currently provides Euclidean nodes, cost matrices, nearest-neighbour ranks,
+and an indexed Prim queue. A working greedy or Lin–Kernighan solver is not yet
+implemented: `Solver#run` raises `NotImplementedError`, and `Solution` and
+`GreedySolver` are unfinished workspaces.
 
-The main solver is inspired by "An Effective Implementation of the
-Lin-Kernighan Traveling Salesman Heuristic" by Keld Helsgaun, which can be found at
-http://akira.ruc.dk/~keld/research/LKH/LKH-2.0/DOC/LKH_REPORT.pdf
+The planned solver is inspired by Keld Helsgaun's
+[An Effective Implementation of the Lin-Kernighan Traveling Salesman Heuristic](http://akira.ruc.dk/~keld/research/LKH/LKH-2.0/DOC/LKH_REPORT.pdf).
+
+TSPLIB TSP/EUC_2D files supply coordinates. TspKit uses **unrounded Euclidean
+edge lengths**: published TSPLIB integer scores describe a different objective.
+A supplied reference tour rescored with TspKit is a feasible upper bound,
+not a proved optimum for the unrounded objective.
 
 ## Installation
 

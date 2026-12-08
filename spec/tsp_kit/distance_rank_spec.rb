@@ -27,10 +27,14 @@ describe TspKit::DistanceRank do
         )
       end
 
-      it 'creates a default locations array' do
-        locations = TspKit::Nodes::Euclidean.new(10, 4).locations
+      it 'creates rows filled with absent neighbour IDs' do
+        rows = described_class.new(10, 4).closest_nodes
 
-        expect(locations).to be_a(Numo::DFloat).and have_attributes(shape: [10, 4])
+        expect(rows).to be_a(Numo::Int32).and have_attributes(shape: [10, 4])
+      end
+
+      it 'fills every slot with minus one' do
+        expect(described_class.new(10, 4).closest_nodes.to_a.flatten).to all(eq(-1))
       end
     end
 

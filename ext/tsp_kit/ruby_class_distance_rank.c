@@ -12,7 +12,7 @@
 
 static const rb_data_type_t distance_rank_data_type = {
   "TspKit::DistanceRank",
-  { (RUBY_DATA_FUNC)distance_rank__gc_mark, (RUBY_DATA_FUNC)distance_rank__destroy, NULL,
+  { (RUBY_DATA_FUNC)distance_rank__gc_mark, (RUBY_DATA_FUNC)distance_rank__destroy, distance_rank__memsize,
     (RUBY_DATA_FUNC)distance_rank__gc_compact, { NULL } },
   NULL, NULL, RUBY_TYPED_FREE_IMMEDIATELY
 };
@@ -54,6 +54,8 @@ void assert_value_wraps_distance_rank( VALUE obj ) {
  */
 VALUE distance_rank_rbobject__initialize( VALUE self, VALUE rv_num_nodes, VALUE rv_max_rank ) {
   DistanceRank *distance_rank = get_distance_rank_struct( self );
+  rb_check_frozen(self);
+  if (distance_rank->closest_nodes_shape) rb_raise(rb_eArgError, "Object already initialized");
   int num_nodes, max_rank;
 
   num_nodes = NUM2INT( rv_num_nodes );
@@ -80,10 +82,13 @@ VALUE distance_rank_rbobject__initialize_copy( VALUE copy, VALUE orig ) {
   DistanceRank *distance_rank_orig;
 
   if (copy == orig) return copy;
+  rb_check_frozen(copy);
   distance_rank_orig = get_distance_rank_struct( orig );
   distance_rank_copy = get_distance_rank_struct( copy );
 
+  if (distance_rank_copy->closest_nodes_shape) rb_raise(rb_eArgError, "Object already initialized");
   distance_rank__deep_copy( distance_rank_copy, distance_rank_orig );
+  RB_GC_GUARD(orig);
 
   return copy;
 }
@@ -94,6 +99,7 @@ VALUE distance_rank_rbobject__initialize_copy( VALUE copy, VALUE orig ) {
  */
 VALUE distance_rank_rbobject__get_num_nodes( VALUE self ) {
   DistanceRank *distance_rank = get_distance_rank_struct( self );
+  distance_rank__refresh(distance_rank);
   return INT2NUM( distance_rank->num_nodes );
 }
 
@@ -103,6 +109,7 @@ VALUE distance_rank_rbobject__get_num_nodes( VALUE self ) {
  */
 VALUE distance_rank_rbobject__get_max_rank( VALUE self ) {
   DistanceRank *distance_rank = get_distance_rank_struct( self );
+  distance_rank__refresh(distance_rank);
   return INT2NUM( distance_rank->max_rank );
 }
 
@@ -112,6 +119,7 @@ VALUE distance_rank_rbobject__get_max_rank( VALUE self ) {
  */
 VALUE distance_rank_rbobject__get_narr_closest_nodes( VALUE self ) {
   DistanceRank *distance_rank = get_distance_rank_struct( self );
+  distance_rank__refresh(distance_rank);
   return distance_rank->narr_closest_nodes;
 }
 
@@ -135,6 +143,9 @@ VALUE distance_rank_rbclass__from_data( VALUE self, VALUE rv_closest_nodes) {
     rb_raise(rb_eArgError, "closest_nodes array should have rank 2, but is rank %d", narr->ndim);
   }
 
+  if (narr->shape[0] > INT_MAX || narr->shape[1] > INT_MAX)
+    rb_raise(rb_eRangeError, "Array dimension exceeds native index range");
+
   num_nodes = (int)narr->shape[0];
   max_rank = (int)narr->shape[1];
 
@@ -148,7 +159,9 @@ VALUE distance_rank_rbclass__from_data( VALUE self, VALUE rv_closest_nodes) {
 
   // Possible TODO - check that contents of distance_rank are valid
 
-  rv_dr = distance_rank_alloc( TspKit_DistanceRank );
+  tsp_checked_count((size_t)num_nodes, (size_t)max_rank, sizeof(int32_t));
+  rv_closest_nodes = tsp_numo_owned_copy(rv_closest_nodes);
+  rv_dr = distance_rank_alloc( self );
   dr = get_distance_rank_struct( rv_dr );
   dr->num_nodes = num_nodes;
   dr->max_rank = max_rank;
@@ -157,6 +170,7 @@ VALUE distance_rank_rbclass__from_data( VALUE self, VALUE rv_closest_nodes) {
   dr->closest_nodes_shape = ALLOC_N( int, 2 );
   dr->closest_nodes_shape[0] = num_nodes;
   dr->closest_nodes_shape[1] = max_rank;
+  RB_GC_GUARD(rv_closest_nodes);
   return rv_dr;
 }
 
@@ -167,7 +181,9 @@ VALUE distance_rank_rbclass__from_data( VALUE self, VALUE rv_closest_nodes) {
  * @return [TspKit::DistanceRank] self
  */
 VALUE distance_rank_rbobject__resize( VALUE self, VALUE rv_new_max_rank ) {
+  rb_check_frozen(self);
   DistanceRank *distance_rank = get_distance_rank_struct( self );
+  distance_rank__refresh(distance_rank);
   int new_max_rank = NUM2INT(rv_new_max_rank);
 
   if (new_max_rank < 2 || new_max_rank > (distance_rank->num_nodes - 1)) {
@@ -187,7 +203,9 @@ VALUE distance_rank_rbobject__resize( VALUE self, VALUE rv_new_max_rank ) {
  * @return [TspKit::DistanceRank] self
  */
 VALUE distance_rank_rbobject__bidirectional( VALUE self, VALUE rv_nodes, VALUE rv_rank_cutoff ) {
+  rb_check_frozen(self);
   DistanceRank *distance_rank = get_distance_rank_struct( self );
+  distance_rank__refresh(distance_rank);
   EuclideanNodes * euc_nodes;
   CostMatrix * cm_nodes;
   NodeType nodes_type = get_node_type_from_rv( rv_nodes );
@@ -195,9 +213,11 @@ VALUE distance_rank_rbobject__bidirectional( VALUE self, VALUE rv_nodes, VALUE r
   switch(nodes_type) {
     case NODE_EUC:
       euc_nodes = get_euclidean_nodes_struct( rv_nodes );
+      euclidean_nodes__refresh(euc_nodes);
       break;
     case NODE_CM:
       cm_nodes = get_cost_matrix_struct( rv_nodes );
+      cost_matrix__refresh(cm_nodes);
       break;
   }
 

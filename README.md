@@ -69,3 +69,16 @@ Coordinates use finite decimal values (including scientific notation).
 Parsed coordinates are copied and deeply frozen; each `nodes` call returns
 an independent node collection. Direct hash construction validates the same
 geometry contract and reports field/node context.
+
+## Array ownership
+
+Euclidean, CostMatrix and DistanceRank imports copy logical Numo values into
+owned, packed row-major arrays. Views, indexed/reversed slices, transposes,
+byte-swapped and frozen inputs are supported; later changes to an input do not
+change the imported object. Accessors remain mutable, so element edits affect
+the object. Native entry points check shape/layout and refresh backing pointers;
+reshaping or freeing accessor storage makes it unusable until valid storage is
+restored. Clone, dup and Marshal reconstruction have independent arrays.
+Repeated initialization or direct replacement through initialize_copy is rejected.
+Wrapper freezing prevents randomization and rank resizing/completion; it is
+shallow, so freeze the exposed array too if element mutation must be prevented.

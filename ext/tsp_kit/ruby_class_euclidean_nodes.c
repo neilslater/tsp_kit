@@ -12,7 +12,7 @@
 
 static const rb_data_type_t euclidean_nodes_data_type = {
   "TspKit::Nodes::Euclidean",
-  { (RUBY_DATA_FUNC)euclidean_nodes__gc_mark, (RUBY_DATA_FUNC)euclidean_nodes__destroy, NULL,
+  { (RUBY_DATA_FUNC)euclidean_nodes__gc_mark, (RUBY_DATA_FUNC)euclidean_nodes__destroy, euclidean_nodes__memsize,
     (RUBY_DATA_FUNC)euclidean_nodes__gc_compact, { NULL } },
   NULL, NULL, RUBY_TYPED_FREE_IMMEDIATELY
 };
@@ -59,6 +59,8 @@ bool value_wraps_euclidean_nodes(VALUE obj) {
 VALUE euclidean_nodes_rbobject__initialize( VALUE self, VALUE rv_num_nodes, VALUE rv_num_dims ) {
   int num_nodes, num_dims;
   EuclideanNodes *euclidean_nodes = get_euclidean_nodes_struct( self );
+  rb_check_frozen(self);
+  if (euclidean_nodes->locations_shape) rb_raise(rb_eArgError, "Object already initialized");
   num_nodes = NUM2INT( rv_num_nodes );
   if (num_nodes < 3 || num_nodes > 10000000) {
     rb_raise(rb_eArgError, "num_nodes %d is outside accepted range 3..10000000", num_nodes);
@@ -83,10 +85,13 @@ VALUE euclidean_nodes_rbobject__initialize_copy( VALUE copy, VALUE orig ) {
   EuclideanNodes *euclidean_nodes_orig;
 
   if (copy == orig) return copy;
+  rb_check_frozen(copy);
   euclidean_nodes_orig = get_euclidean_nodes_struct( orig );
   euclidean_nodes_copy = get_euclidean_nodes_struct( copy );
 
+  if (euclidean_nodes_copy->locations_shape) rb_raise(rb_eArgError, "Object already initialized");
   euclidean_nodes__deep_copy( euclidean_nodes_copy, euclidean_nodes_orig );
+  RB_GC_GUARD(orig);
 
   return copy;
 }
@@ -97,6 +102,7 @@ VALUE euclidean_nodes_rbobject__initialize_copy( VALUE copy, VALUE orig ) {
  */
 VALUE euclidean_nodes_rbobject__get_num_nodes( VALUE self ) {
   EuclideanNodes *euclidean_nodes = get_euclidean_nodes_struct( self );
+  euclidean_nodes__refresh(euclidean_nodes);
   return INT2NUM( euclidean_nodes->num_nodes );
 }
 
@@ -106,6 +112,7 @@ VALUE euclidean_nodes_rbobject__get_num_nodes( VALUE self ) {
  */
 VALUE euclidean_nodes_rbobject__get_num_dims( VALUE self ) {
   EuclideanNodes *euclidean_nodes = get_euclidean_nodes_struct( self );
+  euclidean_nodes__refresh(euclidean_nodes);
   return INT2NUM( euclidean_nodes->num_dims );
 }
 
@@ -115,6 +122,7 @@ VALUE euclidean_nodes_rbobject__get_num_dims( VALUE self ) {
  */
 VALUE euclidean_nodes_rbobject__get_narr_locations( VALUE self ) {
   EuclideanNodes *euclidean_nodes = get_euclidean_nodes_struct( self );
+  euclidean_nodes__refresh(euclidean_nodes);
   return euclidean_nodes->narr_locations;
 }
 
@@ -135,6 +143,9 @@ VALUE euclidean_nodes_rbclass__from_data( VALUE self, VALUE rv_locations) {
     rb_raise(rb_eArgError, "locations array should have rank 2, but is rank %d", narr->ndim);
   }
 
+  if (narr->shape[0] > INT_MAX || narr->shape[1] > INT_MAX)
+    rb_raise(rb_eRangeError, "Array dimension exceeds native index range");
+
   num_nodes = (int)narr->shape[0];
   num_dims = (int)narr->shape[1];
 
@@ -146,7 +157,9 @@ VALUE euclidean_nodes_rbclass__from_data( VALUE self, VALUE rv_locations) {
     rb_raise(rb_eArgError, "num_dims %d is outside accepted range 2..10", num_dims);
   }
 
-  rv_nodes = euclidean_nodes_alloc( TspKit_EuclideanNodes );
+  tsp_checked_count((size_t)num_nodes, (size_t)num_dims, sizeof(double));
+  rv_locations = tsp_numo_owned_copy(rv_locations);
+  rv_nodes = euclidean_nodes_alloc( self );
   nodes = get_euclidean_nodes_struct( rv_nodes );
   nodes->num_nodes = num_nodes;
   nodes->num_dims = num_dims;
@@ -155,6 +168,7 @@ VALUE euclidean_nodes_rbclass__from_data( VALUE self, VALUE rv_locations) {
   nodes->locations_shape = ALLOC_N( int, 2 );
   nodes->locations_shape[0] = num_nodes;
   nodes->locations_shape[1] = num_dims;
+  RB_GC_GUARD(rv_locations);
   return rv_nodes;
 }
 
@@ -167,6 +181,7 @@ VALUE euclidean_nodes_rbclass__from_data( VALUE self, VALUE rv_locations) {
 VALUE euclidean_nodes_rbobject__distance_between( VALUE self, VALUE rv_node_a_id, VALUE rv_node_b_id ) {
   int node_a_id, node_b_id;
   EuclideanNodes *euclidean_nodes = get_euclidean_nodes_struct( self );
+  euclidean_nodes__refresh(euclidean_nodes);
 
   node_a_id = NUM2INT( rv_node_a_id );
   if (node_a_id < 0 || node_a_id >= euclidean_nodes->num_nodes) {
@@ -191,6 +206,7 @@ VALUE euclidean_nodes_rbobject__all_distances_from( VALUE self, VALUE rv_node_id
   VALUE rv_result;
   int shape[1] = { 0 };
   EuclideanNodes *euclidean_nodes = get_euclidean_nodes_struct( self );
+  euclidean_nodes__refresh(euclidean_nodes);
 
   node_id = NUM2INT( rv_node_id );
   if (node_id < 0 || node_id >= euclidean_nodes->num_nodes) {
@@ -213,13 +229,16 @@ VALUE euclidean_nodes_rbobject__to_cost_matrix( VALUE self ) {
   VALUE rv_cm;
   CostMatrix *cm;
   EuclideanNodes *euclidean_nodes = get_euclidean_nodes_struct( self );
+  euclidean_nodes__refresh(euclidean_nodes);
 
   if ( euclidean_nodes->num_nodes > 50000 ) {
     rb_raise(rb_eRuntimeError, "number of nodes %d is too large for conversion", euclidean_nodes->num_nodes);
   }
 
-  cm = euclidean_nodes__create_cost_matrix( euclidean_nodes );
-  rv_cm = cost_matrix_as_ruby_class( cm, TspKit_CostMatrix );
+  rv_cm = cost_matrix_alloc(TspKit_CostMatrix);
+  cm = get_cost_matrix_struct(rv_cm);
+  euclidean_nodes__fill_cost_matrix(euclidean_nodes, cm);
+  RB_GC_GUARD(self);
 
   return rv_cm;
 }
@@ -234,14 +253,17 @@ VALUE euclidean_nodes_rbobject__to_distance_rank( VALUE self, VALUE rv_max_rank 
   VALUE rv_dr;
   DistanceRank *dr;
   EuclideanNodes *euclidean_nodes = get_euclidean_nodes_struct( self );
+  euclidean_nodes__refresh(euclidean_nodes);
 
   max_rank = NUM2INT(rv_max_rank);
   if ( max_rank < 2 || max_rank > (euclidean_nodes->num_nodes - 1) ) {
     rb_raise(rb_eArgError, "max_rank %d is out of bounds 2..%d", max_rank, (euclidean_nodes->num_nodes - 1));
   }
 
-  dr = distance_rank__from_euclidean_nodes( euclidean_nodes, max_rank );
-  rv_dr = distance_rank_as_ruby_class( dr, TspKit_DistanceRank );
+  rv_dr = distance_rank_alloc(TspKit_DistanceRank);
+  dr = get_distance_rank_struct(rv_dr);
+  distance_rank__fill(dr, euclidean_nodes, euclidean_nodes->num_nodes, max_rank, euclidean_nodes__all_distances_from);
+  RB_GC_GUARD(self);
 
   return rv_dr;
 }

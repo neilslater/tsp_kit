@@ -31,7 +31,8 @@ void euclidean_nodes__gc_compact( EuclideanNodes *nodes );
 
 void euclidean_nodes__deep_copy( EuclideanNodes *nodes_copy, EuclideanNodes *nodes_orig );
 
-EuclideanNodes * euclidean_nodes__clone( EuclideanNodes *nodes_orig );
+void euclidean_nodes__refresh(EuclideanNodes *value);
+size_t euclidean_nodes__memsize(const void *address);
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -39,6 +40,6 @@ double euclidean_nodes__distance_between( void *nodes_addr, int node_a_id, int n
 
 void euclidean_nodes__all_distances_from( void *nodes_addr, int node_id, double *distances_buffer );
 
-CostMatrix *euclidean_nodes__create_cost_matrix( EuclideanNodes *nodes );
+void euclidean_nodes__fill_cost_matrix(EuclideanNodes *nodes, CostMatrix *cm);
 
 #endif

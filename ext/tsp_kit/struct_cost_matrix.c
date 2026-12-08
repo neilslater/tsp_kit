@@ -18,9 +18,10 @@ CostMatrix *cost_matrix__create() {
 }
 
 void cost_matrix__init( CostMatrix *cost_matrix, int num_nodes ) {
-  int i;
+  size_t i;
   double *narr_weights_ptr;
 
+  tsp_checked_count((size_t)num_nodes, (size_t)num_nodes, sizeof(double));
   cost_matrix->num_nodes = num_nodes;
 
   cost_matrix->weights_shape = ALLOC_N( int, 2 );
@@ -28,7 +29,7 @@ void cost_matrix__init( CostMatrix *cost_matrix, int num_nodes ) {
   cost_matrix->weights_shape[1] = num_nodes;
   cost_matrix->narr_weights = tsp_numo_new(numo_cDFloat, 2, cost_matrix->weights_shape);
   narr_weights_ptr = (double *)tsp_numo_write_pointer(cost_matrix->narr_weights);
-  for( i = 0; i < num_nodes * num_nodes; i++ ) {
+  for( i = 0; i < (size_t)num_nodes * num_nodes; i++ ) {
     narr_weights_ptr[i] = 0.0;
   }
   cost_matrix->weights = narr_weights_ptr;
@@ -52,21 +53,21 @@ void cost_matrix__gc_compact(CostMatrix *cost_matrix) {
   return;
 }
 
-void cost_matrix__deep_copy( CostMatrix *cost_matrix_copy, CostMatrix *cost_matrix_orig ) {
-  cost_matrix_copy->num_nodes = cost_matrix_orig->num_nodes;
-
-  cost_matrix_copy->narr_weights = tsp_numo_clone(cost_matrix_orig->narr_weights);
-  cost_matrix_copy->weights = (double *)tsp_numo_read_write_pointer(cost_matrix_copy->narr_weights);
-  cost_matrix_copy->weights_shape = ALLOC_N( int, 2 );
-  memcpy( cost_matrix_copy->weights_shape, cost_matrix_orig->weights_shape, 2 * sizeof(int) );
-
-  return;
+void cost_matrix__refresh(CostMatrix *value) {
+  value->weights = (double *)tsp_numo_checked_pointer(
+    value->narr_weights, value->num_nodes, value->num_nodes, 0);
 }
 
-CostMatrix * cost_matrix__clone( CostMatrix *cost_matrix_orig ) {
-  CostMatrix * cost_matrix_copy = cost_matrix__create();
-  cost_matrix__deep_copy( cost_matrix_copy, cost_matrix_orig );
-  return cost_matrix_copy;
+size_t cost_matrix__memsize(const void *address) {
+  const CostMatrix *value = address;
+  return value ? sizeof(*value) + (value->weights_shape ? 2 * sizeof(int) : 0) : 0;
+}
+
+void cost_matrix__deep_copy(CostMatrix *copy, CostMatrix *original) {
+  cost_matrix__refresh(original);
+  cost_matrix__init(copy, original->num_nodes);
+  rb_funcall(copy->narr_weights, rb_intern("store"), 1, original->narr_weights);
+  cost_matrix__refresh(copy);
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -77,13 +78,13 @@ bool cost_matrix__validate( CostMatrix *cost_matrix ) {
   double *w = cost_matrix->weights;
 
   for( int i = 0; i < (n - 1); i++ ) {
-    if ( w[i * n + i] != 0.0 ) {
+    if ( w[(size_t)i * n + i] != 0.0 ) {
       ok = false;
       break;
     }
 
     for( int j = i + 1; j < cost_matrix->num_nodes; j++ ) {
-      if ( w[i * n + j] != w[j * n + i] || w[i * n + j] < 0.0 ) {
+      if ( w[(size_t)i * n + j] != w[(size_t)j * n + i] || w[(size_t)i * n + j] < 0.0 ) {
         ok = false;
         break;
       }
@@ -97,13 +98,13 @@ bool cost_matrix__validate( CostMatrix *cost_matrix ) {
 
 double cost_matrix__distance_between( void *nodes_addr, int node_a_id, int node_b_id ) {
   CostMatrix *nodes = (CostMatrix *) nodes_addr;
-  return nodes->weights[ node_a_id * nodes->num_nodes + node_b_id ];
+  return nodes->weights[ (size_t)node_a_id * nodes->num_nodes + node_b_id ];
 }
 
 void cost_matrix__all_distances_from( void *nodes_addr, int node_id, double *distances_buffer ) {
   CostMatrix *nodes = (CostMatrix *) nodes_addr;
   int numn = nodes->num_nodes;
-  int offset = numn * node_id;
+  size_t offset = (size_t)numn * node_id;
 
   for( int j = 0; j < numn; j++ ) {
     distances_buffer[j] = nodes->weights[ offset + j ];

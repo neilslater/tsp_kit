@@ -19,9 +19,10 @@ EuclideanNodes *euclidean_nodes__create() {
 }
 
 void euclidean_nodes__init( EuclideanNodes *nodes, int num_nodes, int num_dims ) {
-  int i;
+  size_t i;
   double *narr_locations_ptr;
 
+  tsp_checked_count((size_t)num_nodes, (size_t)num_dims, sizeof(double));
   nodes->num_nodes = num_nodes;
   nodes->num_dims = num_dims;
 
@@ -30,7 +31,7 @@ void euclidean_nodes__init( EuclideanNodes *nodes, int num_nodes, int num_dims )
   nodes->locations_shape[1] = num_dims;
   nodes->narr_locations = tsp_numo_new(numo_cDFloat, 2, nodes->locations_shape);
   narr_locations_ptr = (double *)tsp_numo_write_pointer(nodes->narr_locations);
-  for( i = 0; i < num_nodes * num_dims; i++ ) {
+  for( i = 0; i < (size_t)num_nodes * num_dims; i++ ) {
     narr_locations_ptr[i] = 0.0;
   }
   nodes->locations = narr_locations_ptr;
@@ -54,22 +55,21 @@ void euclidean_nodes__gc_compact(EuclideanNodes *nodes) {
   return;
 }
 
-void euclidean_nodes__deep_copy( EuclideanNodes *nodes_copy, EuclideanNodes *nodes_orig ) {
-  nodes_copy->num_nodes = nodes_orig->num_nodes;
-  nodes_copy->num_dims = nodes_orig->num_dims;
-
-  nodes_copy->narr_locations = tsp_numo_clone(nodes_orig->narr_locations);
-  nodes_copy->locations = (double *)tsp_numo_read_write_pointer(nodes_copy->narr_locations);
-  nodes_copy->locations_shape = ALLOC_N( int, 2 );
-  memcpy( nodes_copy->locations_shape, nodes_orig->locations_shape, 2 * sizeof(int) );
-
-  return;
+void euclidean_nodes__refresh(EuclideanNodes *value) {
+  value->locations = (double *)tsp_numo_checked_pointer(
+    value->narr_locations, value->num_nodes, value->num_dims, 0);
 }
 
-EuclideanNodes *euclidean_nodes__clone( EuclideanNodes *nodes_orig ) {
-  EuclideanNodes *nodes_copy = euclidean_nodes__create();
-  euclidean_nodes__deep_copy( nodes_copy, nodes_orig );
-  return nodes_copy;
+size_t euclidean_nodes__memsize(const void *address) {
+  const EuclideanNodes *value = address;
+  return value ? sizeof(*value) + (value->locations_shape ? 2 * sizeof(int) : 0) : 0;
+}
+
+void euclidean_nodes__deep_copy(EuclideanNodes *copy, EuclideanNodes *original) {
+  euclidean_nodes__refresh(original);
+  euclidean_nodes__init(copy, original->num_nodes, original->num_dims);
+  rb_funcall(copy->narr_locations, rb_intern("store"), 1, original->narr_locations);
+  euclidean_nodes__refresh(copy);
 }
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////
@@ -84,7 +84,7 @@ double euclidean_nodes__distance_between( void *nodes_addr, int node_a_id, int n
 
   double d2 = 0.0;
   for( int i = 0; i < numd; i++ ) {
-    double dx = nodes->locations[i+numd*node_a_id] - nodes->locations[i+numd*node_b_id];
+    double dx = nodes->locations[i+(size_t)numd*node_a_id] - nodes->locations[i+(size_t)numd*node_b_id];
     d2 += dx * dx;
   }
 
@@ -96,11 +96,11 @@ void euclidean_nodes__all_distances_from( void *nodes_addr, int node_id, double 
   int numn = nodes->num_nodes;
   int numd = nodes->num_dims;
   double *loc = nodes->locations;
-  int node_a_offset = numd * node_id;
+  size_t node_a_offset = (size_t)numd * node_id;
 
   for( int j = 0; j < numn; j++ ) {
     double d2 = 0.0;
-    int node_b_offset = numd * j;
+    size_t node_b_offset = (size_t)numd * j;
     for( int i = 0; i < numd; i++ ) {
       double dx = loc[i + node_a_offset] - loc[i + node_b_offset];
       d2 += dx * dx;
@@ -111,31 +111,29 @@ void euclidean_nodes__all_distances_from( void *nodes_addr, int node_id, double 
   return;
 }
 
-CostMatrix *euclidean_nodes__create_cost_matrix( EuclideanNodes *nodes ) {
-  CostMatrix *cm;
+void euclidean_nodes__fill_cost_matrix( EuclideanNodes *nodes, CostMatrix *cm ) {
   double *w;
   int numn = nodes->num_nodes;
   int numd = nodes->num_dims;
   double *loc = nodes->locations;
 
-  cm = cost_matrix__create();
   cost_matrix__init( cm, nodes->num_nodes );
   w = cm->weights;
 
   for( int i = 0; i < (numn-1); i++ ) {
-    int node_i_offset = numd * i;
+    size_t node_i_offset = (size_t)numd * i;
     for( int j = i+1; j < numn; j++ ) {
-      int node_j_offset = numd * j;
+      size_t node_j_offset = (size_t)numd * j;
       double d2 = 0.0;
       for( int d = 0; d < numd; d++ ) {
         double dx = loc[d + node_i_offset] - loc[d + node_j_offset];
         d2 += dx * dx;
       }
       d2 = sqrt(d2);
-      w[j * numn + i] = d2;
-      w[i * numn + j] = d2;
+      w[(size_t)j * numn + i] = d2;
+      w[(size_t)i * numn + j] = d2;
     }
   }
 
-  return cm;
+  return;
 }

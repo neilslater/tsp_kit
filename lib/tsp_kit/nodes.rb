@@ -9,6 +9,8 @@ module TspKit
       # @param [Range,Array<Range>] limits defaults 0..100
       # @return [Numo::DFloat] altered locations table
       def random!(limits = 0.0..100.0)
+        raise FrozenError, 'Cannot randomize frozen nodes' if frozen?
+
         limits = normalize_limits(limits)
         offsets = limits.map(&:first)
         sizes = limits.map { |limit| limit.last - limit.first }
@@ -39,6 +41,8 @@ module TspKit
       # @param max [Numeric] exclusive upper bound for generated weights
       # @return [Numo::DFloat] altered weights table
       def random!(max = 100.0)
+        raise FrozenError, 'Cannot randomize frozen nodes' if frozen?
+
         random_weights = weights.rand * (max / 2)
         weights[] = random_weights + random_weights.transpose(1, 0)
         num_nodes.times { |index| weights[index, index] = 0.0 }

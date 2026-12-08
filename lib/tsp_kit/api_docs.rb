@@ -35,7 +35,8 @@ module TspKit
   # @!parse
   #   # Collections of TSP nodes represented by Numo arrays.
   #   class Nodes
-  #     # Nodes represented by Euclidean coordinates.
+  #     # Nodes represented by Euclidean coordinates. Imports own packed copies;
+  #     # locations remains mutable. Shape/layout changes are rejected at consumption.
   #     class Euclidean
   #       # @!method initialize(num_nodes, num_dims)
   #       #   Creates an empty Euclidean node collection.
@@ -60,7 +61,8 @@ module TspKit
   #       #   @return [DistanceRank]
   #     end
   #
-  #     # Nodes represented by a complete symmetric cost matrix.
+  #     # Nodes represented by a complete symmetric cost matrix. Imports own packed
+  #     # copies; weights remains mutable. Clone/dup and Marshal use independent arrays.
   #     class CostMatrix
   #       # @!method initialize(num_nodes)
   #       #   Creates an empty square cost matrix.
@@ -84,7 +86,8 @@ module TspKit
   #     end
   #   end
   #
-  #   # Ranked nearest-neighbour indexes for every node.
+  #   # Ranked nearest-neighbour indexes for every node. Imports own packed copies;
+  #   # closest_nodes remains mutable. Frozen wrappers reject resize and bidirectional.
   #   class DistanceRank
   #     # @!method initialize(num_nodes, max_rank)
   #     #   Creates an empty nearest-neighbour index.

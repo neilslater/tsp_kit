@@ -21,7 +21,7 @@ module TspKit
   def self.randn; end
 
   # Returns a half-normal distributed integer.
-  # @param maximum [Integer] exclusive upper bound
+  # @param maximum [Integer] scale of the half-normal distribution, not an upper bound
   # @return [Integer]
   def self.halfnorm_int(maximum); end
 
@@ -35,7 +35,9 @@ module TspKit
   # @!parse
   #   # Collections of TSP nodes represented by Numo arrays.
   #   class Nodes
-  #     # Nodes represented by Euclidean coordinates.
+  #     # Nodes represented by Euclidean coordinates. Imports own packed copies;
+  #     # locations remains mutable. Shape/layout changes are rejected at consumption.
+  #     # Coordinates must be finite and real. Distance overflow raises RangeError.
   #     class Euclidean
   #       # @!method initialize(num_nodes, num_dims)
   #       #   Creates an empty Euclidean node collection.
@@ -60,7 +62,9 @@ module TspKit
   #       #   @return [DistanceRank]
   #     end
   #
-  #     # Nodes represented by a complete symmetric cost matrix.
+  #     # Nodes represented by a complete symmetric cost matrix. Imports own packed
+  #     # copies; weights remains mutable. Clone/dup and Marshal use independent arrays.
+  #     # Every diagonal is zero; weights are finite, symmetric and nonnegative.
   #     class CostMatrix
   #       # @!method initialize(num_nodes)
   #       #   Creates an empty square cost matrix.
@@ -73,8 +77,8 @@ module TspKit
   #       # @!attribute [r] weights
   #       #   @return [Numo::DFloat]
   #       # @!method validate
-  #       #   @return [true]
-  #       #   @raise [ArgumentError] if weights are invalid
+  #       #   Non-mutating query of the current weights.
+  #       #   @return [Boolean] whether weights are valid
   #       # @!method distance_between(node_a_id, node_b_id)
   #       #   @return [Float]
   #       # @!method all_distances_from(node_id)
@@ -84,7 +88,8 @@ module TspKit
   #     end
   #   end
   #
-  #   # Ranked nearest-neighbour indexes for every node.
+  #   # Ranked nearest-neighbour indexes for every node. Imports own packed copies;
+  #   # closest_nodes remains mutable. Frozen wrappers reject resize and bidirectional.
   #   class DistanceRank
   #     # @!method initialize(num_nodes, max_rank)
   #     #   Creates an empty nearest-neighbour index.
@@ -99,32 +104,20 @@ module TspKit
   #     # @!method resize(max_rank)
   #     #   @return [DistanceRank] self
   #     # @!method bidirectional(nodes, max_rank)
+  #     #   Validates node counts, costs and distinct non-self IDs before mutation.
+  #     #   Completes the original prefixes transactionally; hub storage can be O(n²).
   #     #   @return [DistanceRank] self
   #   end
   #
-  #   # A mutable tour represented by native index arrays.
+  #   # Unfinished solution workspace; its arrays do not yet describe a valid tour.
   #   class Solution
   #     # @!method initialize(num_nodes)
-  #     #   Creates an identity-order tour.
+  #     #   Creates zero-filled index arrays; tour initialization is not implemented.
   #     # @!attribute [r] num_nodes
   #     #   @return [Integer]
   #     # @!attribute [r] ids
   #     #   @return [Numo::Int32]
   #     # @!attribute [r] node_idx
-  #     #   @return [Numo::Int32]
-  #   end
-  #
-  #   # Native one-tree workspace used by solvers.
-  #   class OneTree
-  #     # @!method initialize(num_nodes)
-  #     #   Creates an empty one-tree workspace.
-  #     # @!attribute [r] num_nodes
-  #     #   @return [Integer]
-  #     # @!attribute [r] node_penalties
-  #     #   @return [Numo::DFloat]
-  #     # @!attribute [r] node_ids
-  #     #   @return [Numo::Int32]
-  #     # @!attribute [r] parents
   #     #   @return [Numo::Int32]
   #   end
   #
@@ -139,7 +132,21 @@ module TspKit
   #   end
   #
   #   # Internal utility data structures.
-  #   module Utils
+  #   class Utils
+  #     # Native one-tree workspace used by solvers.
+  #     class OneTree
+  #       # @!method initialize(num_nodes)
+  #       #   Creates an empty one-tree workspace.
+  #       # @!attribute [r] num_nodes
+  #       #   @return [Integer]
+  #       # @!attribute [r] node_penalties
+  #       #   @return [Numo::DFloat]
+  #       # @!attribute [r] node_ids
+  #       #   @return [Numo::Int32]
+  #       # @!attribute [r] parents
+  #       #   @return [Numo::Int32]
+  #     end
+  #
   #     # Fixed-capacity indexed queue for a single Prim pass.
   #     # Smaller priorities come first, with equal priorities ordered by smaller ID.
   #     # Popped IDs remain settled for the lifetime of this queue; create a new

@@ -1,6 +1,7 @@
 // ext/tsp_kit/struct_euclidean_nodes.c
 
 #include "struct_euclidean_nodes.h"
+#include <float.h>
 
 //////////////////////////////////////////////////////////////////////////////////////////////////
 //
@@ -19,9 +20,10 @@ EuclideanNodes *euclidean_nodes__create() {
 }
 
 void euclidean_nodes__init( EuclideanNodes *nodes, int num_nodes, int num_dims ) {
-  int i;
+  size_t i;
   double *narr_locations_ptr;
 
+  tsp_checked_count((size_t)num_nodes, (size_t)num_dims, sizeof(double));
   nodes->num_nodes = num_nodes;
   nodes->num_dims = num_dims;
 
@@ -30,7 +32,7 @@ void euclidean_nodes__init( EuclideanNodes *nodes, int num_nodes, int num_dims )
   nodes->locations_shape[1] = num_dims;
   nodes->narr_locations = tsp_numo_new(numo_cDFloat, 2, nodes->locations_shape);
   narr_locations_ptr = (double *)tsp_numo_write_pointer(nodes->narr_locations);
-  for( i = 0; i < num_nodes * num_dims; i++ ) {
+  for( i = 0; i < (size_t)num_nodes * num_dims; i++ ) {
     narr_locations_ptr[i] = 0.0;
   }
   nodes->locations = narr_locations_ptr;
@@ -54,22 +56,21 @@ void euclidean_nodes__gc_compact(EuclideanNodes *nodes) {
   return;
 }
 
-void euclidean_nodes__deep_copy( EuclideanNodes *nodes_copy, EuclideanNodes *nodes_orig ) {
-  nodes_copy->num_nodes = nodes_orig->num_nodes;
-  nodes_copy->num_dims = nodes_orig->num_dims;
-
-  nodes_copy->narr_locations = tsp_numo_clone(nodes_orig->narr_locations);
-  nodes_copy->locations = (double *)tsp_numo_read_write_pointer(nodes_copy->narr_locations);
-  nodes_copy->locations_shape = ALLOC_N( int, 2 );
-  memcpy( nodes_copy->locations_shape, nodes_orig->locations_shape, 2 * sizeof(int) );
-
-  return;
+void euclidean_nodes__refresh(EuclideanNodes *value) {
+  value->locations = (double *)tsp_numo_checked_pointer(
+    value->narr_locations, value->num_nodes, value->num_dims, 0);
 }
 
-EuclideanNodes *euclidean_nodes__clone( EuclideanNodes *nodes_orig ) {
-  EuclideanNodes *nodes_copy = euclidean_nodes__create();
-  euclidean_nodes__deep_copy( nodes_copy, nodes_orig );
-  return nodes_copy;
+size_t euclidean_nodes__memsize(const void *address) {
+  const EuclideanNodes *value = address;
+  return value ? sizeof(*value) + (value->locations_shape ? 2 * sizeof(int) : 0) : 0;
+}
+
+void euclidean_nodes__deep_copy(EuclideanNodes *copy, EuclideanNodes *original) {
+  euclidean_nodes__refresh(original);
+  euclidean_nodes__init(copy, original->num_nodes, original->num_dims);
+  rb_funcall(copy->narr_locations, rb_intern("store"), 1, original->narr_locations);
+  euclidean_nodes__refresh(copy);
 }
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////
@@ -77,65 +78,68 @@ EuclideanNodes *euclidean_nodes__clone( EuclideanNodes *nodes_orig ) {
 // User functions
 //
 
-// This takes void* first argument to fit with DISTANCEFN definition
-double euclidean_nodes__distance_between( void *nodes_addr, int node_a_id, int node_b_id ) {
-  EuclideanNodes *nodes = (EuclideanNodes *) nodes_addr;
-  int numd = nodes->num_dims;
-
-  double d2 = 0.0;
-  for( int i = 0; i < numd; i++ ) {
-    double dx = nodes->locations[i+numd*node_a_id] - nodes->locations[i+numd*node_b_id];
-    d2 += dx * dx;
+void euclidean_nodes__validate(EuclideanNodes *nodes) {
+  size_t count = (size_t)nodes->num_nodes * nodes->num_dims;
+  for (size_t i = 0; i < count; i++) {
+    if (!isfinite(nodes->locations[i])) rb_raise(rb_eArgError, "Coordinates must be finite");
   }
-
-  return sqrt(d2);
 }
 
-void euclidean_nodes__all_distances_from( void *nodes_addr, int node_id, double *distances_buffer ) {
-  EuclideanNodes *nodes = (EuclideanNodes *) nodes_addr;
-  int numn = nodes->num_nodes;
-  int numd = nodes->num_dims;
-  double *loc = nodes->locations;
-  int node_a_offset = numd * node_id;
-
-  for( int j = 0; j < numn; j++ ) {
-    double d2 = 0.0;
-    int node_b_offset = numd * j;
-    for( int i = 0; i < numd; i++ ) {
-      double dx = loc[i + node_a_offset] - loc[i + node_b_offset];
-      d2 += dx * dx;
+/* Stable fallback for squared sums outside the normal floating-point range. */
+static double scaled_norm(const double *delta, int dims) {
+  double scale = 0.0, sum = 1.0;
+  for (int i = 0; i < dims; i++) {
+    double value = fabs(delta[i]);
+    if (!isfinite(value)) rb_raise(rb_eRangeError, "Euclidean distance exceeds finite double range");
+    if (value == 0.0) continue;
+    if (scale < value) {
+      double ratio = scale / value;
+      sum = 1.0 + sum * ratio * ratio;
+      scale = value;
+    } else {
+      double ratio = value / scale;
+      sum += ratio * ratio;
     }
-    distances_buffer[j] = sqrt(d2);
   }
-
-  return;
+  double result = scale * sqrt(sum);
+  if (!isfinite(result)) rb_raise(rb_eRangeError, "Euclidean distance exceeds finite double range");
+  return result;
 }
 
-CostMatrix *euclidean_nodes__create_cost_matrix( EuclideanNodes *nodes ) {
-  CostMatrix *cm;
-  double *w;
-  int numn = nodes->num_nodes;
-  int numd = nodes->num_dims;
-  double *loc = nodes->locations;
+static double euclidean_distance(EuclideanNodes *nodes, int a, int b, bool validated) {
+  int dims = nodes->num_dims;
+  double delta[10], squares = 0.0;
+  for (int i = 0; i < dims; i++) {
+    double left = nodes->locations[(size_t)a * dims + i];
+    double right = nodes->locations[(size_t)b * dims + i];
+    if (!validated && (!isfinite(left) || !isfinite(right))) rb_raise(rb_eArgError, "Coordinates must be finite");
+    delta[i] = left - right;
+    squares += delta[i] * delta[i];
+  }
+  /* The normal-range fast path retains ordinary accuracy and avoids divisions.
+     Overflowed or subnormal sums are recomputed using a scaled norm. */
+  if (isfinite(squares) && squares >= DBL_MIN) return sqrt(squares);
+  return scaled_norm(delta, dims);
+}
 
-  cm = cost_matrix__create();
-  cost_matrix__init( cm, nodes->num_nodes );
-  w = cm->weights;
+double euclidean_nodes__distance_between(void *address, int a, int b) {
+  return euclidean_distance(address, a, b, false);
+}
 
-  for( int i = 0; i < (numn-1); i++ ) {
-    int node_i_offset = numd * i;
-    for( int j = i+1; j < numn; j++ ) {
-      int node_j_offset = numd * j;
-      double d2 = 0.0;
-      for( int d = 0; d < numd; d++ ) {
-        double dx = loc[d + node_i_offset] - loc[d + node_j_offset];
-        d2 += dx * dx;
-      }
-      d2 = sqrt(d2);
-      w[j * numn + i] = d2;
-      w[i * numn + j] = d2;
+/* Bulk callers validate coordinates once at their public stage boundary. */
+void euclidean_nodes__all_distances_from(void *address, int node_id, double *buffer) {
+  EuclideanNodes *nodes = address;
+  for (int i = 0; i < nodes->num_nodes; i++) buffer[i] = euclidean_distance(nodes, node_id, i, true);
+}
+
+void euclidean_nodes__fill_cost_matrix(EuclideanNodes *nodes, CostMatrix *matrix) {
+  cost_matrix__init(matrix, nodes->num_nodes);
+  int n = nodes->num_nodes;
+  for (int i = 0; i < n; i++) {
+    for (int j = i + 1; j < n; j++) {
+      double distance = euclidean_distance(nodes, i, j, true);
+      matrix->weights[(size_t)i * n + j] = distance;
+      matrix->weights[(size_t)j * n + i] = distance;
     }
   }
-
-  return cm;
 }

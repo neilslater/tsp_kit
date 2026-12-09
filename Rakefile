@@ -33,6 +33,15 @@ YARD::Rake::YardocTask.new(:yard) do |t|
   t.files = ['lib/**/*.rb']
   t.options = ['--fail-on-warning', '--no-private']
 end
+Rake::Task[:yard].enhance do
+  ruby 'scripts/check_documentation.rb'
+end
+
+desc 'Verify isolated installed-gem loading and native exports'
+task 'package:check' => :compile do
+  ruby 'scripts/check_exports.rb'
+  ruby 'scripts/check_package.rb'
+end
 
 rebuild_and_test_native = lambda do |mode, test: true|
   tasks = %w[clobber compile]

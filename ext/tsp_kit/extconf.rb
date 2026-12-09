@@ -23,7 +23,7 @@ makefile_config = RbConfig::MAKEFILE_CONFIG
 makefile_config['CC'] = ENV['CC'] if ENV['CC']
 
 native_mode = ENV.fetch('TSP_KIT_NATIVE_MODE', 'release')
-native_cflags = "#{makefile_config['CFLAGS']} -std=gnu2x"
+native_cflags = "#{makefile_config['CFLAGS']} -std=gnu2x -fvisibility=hidden"
 
 case native_mode
 when 'release'

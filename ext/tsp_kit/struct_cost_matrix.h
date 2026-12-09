@@ -32,10 +32,12 @@ void cost_matrix__gc_compact( CostMatrix *cost_matrix );
 
 void cost_matrix__deep_copy( CostMatrix *cost_matrix_copy, CostMatrix *cost_matrix_orig );
 
-CostMatrix * cost_matrix__clone( CostMatrix *cost_matrix_orig );
+void cost_matrix__refresh(CostMatrix *value);
+size_t cost_matrix__memsize(const void *address);
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 
+void cost_matrix__assert_valid(CostMatrix *matrix);
 bool cost_matrix__validate( CostMatrix *cost_matrix );
 
 double cost_matrix__distance_between( void *nodes_addr, int node_a_id, int node_b_id );

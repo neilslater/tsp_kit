@@ -84,39 +84,16 @@ def shuffled_values(generator, seed, size = 10)
   values.to_a
 end
 
-# Matcher compares Numo arrays numerically
-RSpec::Matchers.define :be_narray_like do |expected_narray|
+# Integer arrays compare exactly; floating arrays use finite per-element tolerances.
+require_relative 'support/narray_comparison'
+
+RSpec::Matchers.define :be_narray_like do |expected_narray, atol: 1e-9, rtol: 1e-9|
   match do |given|
-    @error = nil
-    if !given.is_a?(Numo::NArray)
-      @error = 'Wrong class.'
-    elsif given.shape != expected_narray.shape
-      @error = 'Shapes are different.'
-    else
-      d = given - expected_narray
-      difference = (d * d).sum / d.size
-      @error = "Numerical difference with mean square error #{difference}" if difference > 1e-9
-    end
-    @given = given.clone
-
-    @expected = expected_narray.clone if @error
-
-    !@error
+    NArrayComparison.match?(given, expected_narray, atol: atol, rtol: rtol)
   end
 
-  failure_message do
-    "Numo::NArray does not match supplied example. #{@error}
-    Expected: #{@expected.inspect}
-    Got: #{@given.inspect}"
-  end
-
-  failure_message_when_negated do
-    "Numo::NArray is too close to unwanted example.
-    Unwanted: #{@given.inspect}"
-  end
-
-  description do |_given, _expected|
-    'numerically very close to example'
+  failure_message do |given|
+    "Expected #{given.inspect} to match #{expected_narray.inspect} (atol=#{atol}, rtol=#{rtol})"
   end
 end
 

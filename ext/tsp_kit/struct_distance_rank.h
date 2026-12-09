@@ -32,16 +32,16 @@ void distance_rank__gc_compact( DistanceRank *distance_rank );
 
 void distance_rank__deep_copy( DistanceRank *distance_rank_copy, DistanceRank *distance_rank_orig );
 
-DistanceRank * distance_rank__clone( DistanceRank *distance_rank_orig );
+void distance_rank__refresh(DistanceRank *value);
+size_t distance_rank__memsize(const void *address);
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 
-DistanceRank * distance_rank__from_euclidean_nodes( EuclideanNodes *nodes, int max_rank );
-
-DistanceRank * distance_rank__from_cost_matrix( CostMatrix *nodes, int max_rank );
+void distance_rank__fill(DistanceRank *rank, void *nodes, int n, int max_rank, DISTANCEARRAYFN distances_from);
 
 void distance_rank__resize( DistanceRank *distance_rank, int new_max_rank );
 
-void distance_rank__bidirectional( DistanceRank *distance_rank, void * nodes, DISTANCEFN dfunc, int rank_cutoff );
+void distance_rank__complete(DistanceRank *destination, DistanceRank *source, void *nodes,
+                             DISTANCEFN distance, int cutoff);
 
 #endif

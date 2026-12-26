@@ -14,6 +14,6 @@ group :development, :test do
   gem 'rake', '~> 13.2'
   gem 'rake-compiler', '~> 1.3'
   gem 'rspec', '~> 3.13'
-  gem 'simplecov', '~> 0.22', require: false
+  gem 'simplecov', '~> 1.3.3', require: false
   gem 'yard', '~> 0.9'
 end

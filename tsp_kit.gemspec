@@ -15,7 +15,7 @@ Gem::Specification.new do |spec|
   DESCRIPTION
   spec.homepage = 'https://github.com/neilslater/tsp_kit'
   spec.license = 'MIT'
-  spec.required_ruby_version = '>= 3.3', '< 4.1'
+  spec.required_ruby_version = '>= 3.3', '< 4.2'
 
   spec.metadata = {
     'homepage_uri' => spec.homepage,
@@ -33,5 +33,5 @@ Gem::Specification.new do |spec|
   spec.extensions = ['ext/tsp_kit/extconf.rb']
 
   spec.add_dependency 'csv', '~> 3.3'
-  spec.add_dependency 'numo-narray-alt', '0.10.5'
+  spec.add_dependency 'numo-narray-alt', '0.10.9'
 end

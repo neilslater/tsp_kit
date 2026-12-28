@@ -11,10 +11,14 @@
 //
 
 static const rb_data_type_t euclidean_nodes_data_type = {
-  "TspKit::Nodes::Euclidean",
-  { (RUBY_DATA_FUNC)euclidean_nodes__gc_mark, (RUBY_DATA_FUNC)euclidean_nodes__destroy, euclidean_nodes__memsize,
-    (RUBY_DATA_FUNC)euclidean_nodes__gc_compact, { NULL } },
-  NULL, NULL, RUBY_TYPED_FREE_IMMEDIATELY
+  .wrap_struct_name = "TspKit::Nodes::Euclidean",
+  .function = {
+    .dmark = (RUBY_DATA_FUNC)euclidean_nodes__gc_mark,
+    .dfree = (RUBY_DATA_FUNC)euclidean_nodes__destroy,
+    .dsize = euclidean_nodes__memsize,
+    .dcompact = (RUBY_DATA_FUNC)euclidean_nodes__gc_compact
+  },
+  .flags = RUBY_TYPED_FREE_IMMEDIATELY
 };
 
 VALUE euclidean_nodes_as_ruby_class( EuclideanNodes *euclidean_nodes , VALUE klass ) {

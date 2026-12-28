@@ -22,6 +22,7 @@ jobs:
           - "3.3"
           - "3.4"
           - "4.0"
+          - "4.1"
     steps:
       - uses: actions/checkout@v6
       - uses: ruby/setup-ruby@v1
@@ -30,6 +31,9 @@ jobs:
           bundler-cache: true
       - run: bundle exec rake
       - run: bundle exec rake package:check
+      - name: Check strict C warnings with Ruby 4.1 headers
+        if: matrix.ruby == '4.1'
+        run: bundle exec rake c:lint
 
   quality:
     runs-on: ubuntu-latest

@@ -16,8 +16,8 @@ not a proved optimum for the unrounded objective.
 
 ## Installation
 
-TspKit supports Ruby 3.3, 3.4, and 4.0, and uses
-[`numo-narray-alt`](https://rubygems.org/gems/numo-narray-alt) 0.10.5.
+TspKit supports Ruby 3.3, 3.4, 4.0, and 4.1. It uses
+[`numo-narray-alt`](https://rubygems.org/gems/numo-narray-alt) 0.10.9.
 A C compiler and the normal Ruby native-extension build tools are required.
 
 Install the gem:

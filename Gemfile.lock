@@ -13,7 +13,7 @@ PATH
   specs:
     tsp_kit (0.0.1)
       csv (~> 3.3)
-      numo-narray-alt (= 0.10.5)
+      numo-narray-alt (= 0.10.9)
 
 GEM
   remote: https://rubygems.org/
@@ -35,7 +35,7 @@ GEM
     language_server-protocol (3.17.0.6)
     lint_roller (1.1.0)
     logger (1.7.0)
-    numo-narray-alt (0.10.5)
+    numo-narray-alt (0.10.9)
     parallel (2.1.0)
     parser (3.3.12.0)
       ast (~> 2.4.1)

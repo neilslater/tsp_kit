@@ -9,10 +9,13 @@
 //
 
 static const rb_data_type_t one_tree_data_type = {
-  "TspKit::OneTree",
-  { (RUBY_DATA_FUNC)one_tree__gc_mark, (RUBY_DATA_FUNC)one_tree__destroy, NULL,
-    (RUBY_DATA_FUNC)one_tree__gc_compact, { NULL } },
-  NULL, NULL, RUBY_TYPED_FREE_IMMEDIATELY
+  .wrap_struct_name = "TspKit::OneTree",
+  .function = {
+    .dmark = (RUBY_DATA_FUNC)one_tree__gc_mark,
+    .dfree = (RUBY_DATA_FUNC)one_tree__destroy,
+    .dcompact = (RUBY_DATA_FUNC)one_tree__gc_compact
+  },
+  .flags = RUBY_TYPED_FREE_IMMEDIATELY
 };
 
 VALUE one_tree_as_ruby_class( OneTree *one_tree , VALUE klass ) {

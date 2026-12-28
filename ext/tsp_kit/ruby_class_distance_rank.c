@@ -11,10 +11,14 @@
 //
 
 static const rb_data_type_t distance_rank_data_type = {
-  "TspKit::DistanceRank",
-  { (RUBY_DATA_FUNC)distance_rank__gc_mark, (RUBY_DATA_FUNC)distance_rank__destroy, distance_rank__memsize,
-    (RUBY_DATA_FUNC)distance_rank__gc_compact, { NULL } },
-  NULL, NULL, RUBY_TYPED_FREE_IMMEDIATELY
+  .wrap_struct_name = "TspKit::DistanceRank",
+  .function = {
+    .dmark = (RUBY_DATA_FUNC)distance_rank__gc_mark,
+    .dfree = (RUBY_DATA_FUNC)distance_rank__destroy,
+    .dsize = distance_rank__memsize,
+    .dcompact = (RUBY_DATA_FUNC)distance_rank__gc_compact
+  },
+  .flags = RUBY_TYPED_FREE_IMMEDIATELY
 };
 
 VALUE distance_rank_as_ruby_class( DistanceRank *distance_rank , VALUE klass ) {

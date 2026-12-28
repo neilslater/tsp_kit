@@ -33,5 +33,5 @@ Gem::Specification.new do |spec|
   spec.extensions = ['ext/tsp_kit/extconf.rb']
 
   spec.add_dependency 'csv', '~> 3.3'
-  spec.add_dependency 'numo-narray-alt', '0.10.5'
+  spec.add_dependency 'numo-narray-alt', '0.10.9'
 end

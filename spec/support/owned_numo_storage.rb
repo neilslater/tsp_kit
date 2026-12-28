@@ -58,7 +58,7 @@ RSpec.shared_examples 'owned Numo storage' do |accessor, arguments, consume, rep
 
   it 'preserves owned storage through Marshal and compaction' do
     object = marshal_round_trip(described_class.from_data(data))
-    GC.verify_compaction_references(double_heap: true, toward: :empty)
+    GC.verify_compaction_references(expand_heap: true, toward: :empty)
     expect(object.public_send(accessor)).to be_narray_like(original)
   end
 end

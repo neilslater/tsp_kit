@@ -26,7 +26,7 @@ describe TspKit::Nodes::Euclidean do
 
   def compacted_conversions(object)
     Array.new(5) do
-      GC.verify_compaction_references(double_heap: true, toward: :empty)
+      GC.verify_compaction_references(expand_heap: true, toward: :empty)
       [object.to_cost_matrix.distance_between(0, 1), object.to_distance_rank(2).closest_nodes.to_a.map(&:sort)]
     end
   end

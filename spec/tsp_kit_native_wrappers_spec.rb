@@ -7,7 +7,7 @@ describe TspKit do
     solution = TspKit::Solution.new(4)
     solution.ids[0] = 3
     solution.node_idx[3] = 1
-    GC.verify_compaction_references(double_heap: true, toward: :empty)
+    GC.verify_compaction_references(expand_heap: true, toward: :empty)
     expect([solution.ids[0], solution.node_idx[3]]).to eq([3, 1])
   end
 
@@ -15,7 +15,7 @@ describe TspKit do
     tree = TspKit::Utils::OneTree.new(4)
     tree.node_penalties[0] = 2.5
     tree.node_ids[1] = 3
-    GC.verify_compaction_references(double_heap: true, toward: :empty)
+    GC.verify_compaction_references(expand_heap: true, toward: :empty)
     expect([tree.node_penalties[0], tree.node_ids[1], tree.parents[1]]).to eq([2.5, 3, -1])
   end
 

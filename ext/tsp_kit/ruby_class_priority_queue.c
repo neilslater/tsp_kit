@@ -9,10 +9,12 @@
 //
 
 static const rb_data_type_t priority_queue_data_type = {
-  "TspKit::PriorityQueue",
-  { (RUBY_DATA_FUNC)priority_queue__gc_mark, (RUBY_DATA_FUNC)priority_queue__destroy, NULL, NULL,
-    { NULL } },
-  NULL, NULL, RUBY_TYPED_FREE_IMMEDIATELY
+  .wrap_struct_name = "TspKit::PriorityQueue",
+  .function = {
+    .dmark = (RUBY_DATA_FUNC)priority_queue__gc_mark,
+    .dfree = (RUBY_DATA_FUNC)priority_queue__destroy
+  },
+  .flags = RUBY_TYPED_FREE_IMMEDIATELY
 };
 
 VALUE priority_queue_as_ruby_class( PriorityQueue *priority_queue , VALUE klass ) {

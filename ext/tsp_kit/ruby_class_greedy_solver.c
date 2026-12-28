@@ -9,10 +9,12 @@
 //
 
 static const rb_data_type_t greedy_solver_data_type = {
-  "TspKit::GreedySolver",
-  { (RUBY_DATA_FUNC)greedy_solver__gc_mark, (RUBY_DATA_FUNC)greedy_solver__destroy, NULL, NULL,
-    { NULL } },
-  NULL, NULL, RUBY_TYPED_FREE_IMMEDIATELY
+  .wrap_struct_name = "TspKit::GreedySolver",
+  .function = {
+    .dmark = (RUBY_DATA_FUNC)greedy_solver__gc_mark,
+    .dfree = (RUBY_DATA_FUNC)greedy_solver__destroy
+  },
+  .flags = RUBY_TYPED_FREE_IMMEDIATELY
 };
 
 VALUE greedy_solver_as_ruby_class( GreedySolver *greedy_solver , VALUE klass ) {

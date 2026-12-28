@@ -15,7 +15,7 @@ Gem::Specification.new do |spec|
   DESCRIPTION
   spec.homepage = 'https://github.com/neilslater/tsp_kit'
   spec.license = 'MIT'
-  spec.required_ruby_version = '>= 3.3', '< 4.1'
+  spec.required_ruby_version = '>= 3.3', '< 4.2'
 
   spec.metadata = {
     'homepage_uri' => spec.homepage,

@@ -9,10 +9,13 @@
 //
 
 static const rb_data_type_t solution_data_type = {
-  "TspKit::Solution",
-  { (RUBY_DATA_FUNC)solution__gc_mark, (RUBY_DATA_FUNC)solution__destroy, NULL,
-    (RUBY_DATA_FUNC)solution__gc_compact, { NULL } },
-  NULL, NULL, RUBY_TYPED_FREE_IMMEDIATELY
+  .wrap_struct_name = "TspKit::Solution",
+  .function = {
+    .dmark = (RUBY_DATA_FUNC)solution__gc_mark,
+    .dfree = (RUBY_DATA_FUNC)solution__destroy,
+    .dcompact = (RUBY_DATA_FUNC)solution__gc_compact
+  },
+  .flags = RUBY_TYPED_FREE_IMMEDIATELY
 };
 
 VALUE solution_as_ruby_class( Solution *solution , VALUE klass ) {
